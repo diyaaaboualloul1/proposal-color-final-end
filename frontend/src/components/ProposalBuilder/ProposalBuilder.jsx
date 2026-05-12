@@ -3,21 +3,8 @@ import { BLOCK_TYPES } from './BlockPalette'
 import TiptapEditor from './TiptapEditor'
 import MiniTiptapEditor from './MiniTiptapEditor'
 
-const COLOR_PRESETS = [
-  { label: 'Red',    value: '#ef4444' },
-  { label: 'Green',  value: '#22c55e' },
-  { label: 'Orange', value: '#f97316' },
-  { label: 'Grey',   value: '#94a3b8' },
-  { label: 'Yellow', value: '#eab308' },
-]
-
 function RichTextInput({ value, onChange, style = {}, placeholder = '...' }) {
   const ref = useRef(null)
-  const [showToolbar, setShowToolbar] = useState(false)
-  const [toolbarPos, setToolbarPos] = useState({ top: 0, left: 0 })
-  const toolbarRef = useRef(null)
-  const isMouseDownOnToolbar = useRef(false)
-
   const initialHtml = (typeof value === 'string' && value.includes('<span')) ? value : (value || '')
 
   const skipNextReset = useRef(false)
@@ -34,68 +21,8 @@ function RichTextInput({ value, onChange, style = {}, placeholder = '...' }) {
     }
   }, [value])
 
-  useEffect(() => {
-    function onMouseUp() {
-      if (isMouseDownOnToolbar.current) return
-      const sel = window.getSelection()
-      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) { setShowToolbar(false); return }
-      const range = sel.getRangeAt(0)
-      if (!ref.current?.contains(range.commonAncestorContainer)) { setShowToolbar(false); return }
-      const rect = range.getBoundingClientRect()
-      const parentRect = ref.current.getBoundingClientRect()
-      setToolbarPos({ top: rect.top - parentRect.top - 36, left: Math.max(0, rect.left - parentRect.left) })
-      setShowToolbar(true)
-    }
-    document.addEventListener('mouseup', onMouseUp)
-    return () => document.removeEventListener('mouseup', onMouseUp)
-  }, [])
-
-  const selRef = useRef(null)
-
-  function applyColor(color) {
-    const sel = window.getSelection()
-    if (!sel || sel.rangeCount === 0) return
-    const range = sel.getRangeAt(0)
-    if (range.collapsed) return
-    const span = document.createElement('span')
-    span.style.color = color
-    span.appendChild(range.extractContents())
-    range.insertNode(span)
-    range.setStartAfter(span)
-    range.setEndAfter(span)
-    sel.removeAllRanges()
-    sel.addRange(range)
-    setShowToolbar(false)
-    skipNextReset.current = true
-    setTimeout(() => {
-      if (ref.current) onChange(ref.current.innerHTML)
-      skipNextReset.current = false
-    }, 0)
-  }
-
-  function clearColor() {
-    const sel = window.getSelection()
-    if (!sel || sel.rangeCount === 0) return
-    const range = sel.getRangeAt(0)
-    if (range.collapsed) return
-    const node = range.commonAncestorContainer
-    const colorSpan = node.nodeType === Node.TEXT_NODE ? node.parentElement : node
-    if (colorSpan && colorSpan.style?.color) {
-      const text = document.createTextNode(colorSpan.textContent)
-      colorSpan.parentNode.replaceChild(text, colorSpan)
-    }
-    setShowToolbar(false)
-    skipNextReset.current = true
-    setTimeout(() => {
-      if (ref.current) onChange(ref.current.innerHTML)
-      skipNextReset.current = false
-    }, 0)
-  }
-
   function handleBlur(e) {
-    if (toolbarRef.current && toolbarRef.current.contains(e.relatedTarget)) return
     if (ref.current) onChange(ref.current.innerHTML)
-    setShowToolbar(false)
   }
 
   const baseStyle = { flex: 1, background: '#0f172a', color: style.color || '#f1f5f9', border: '1px solid #334155', borderRadius: 4, padding: '4px 8px', fontSize: 13, minHeight: 28, cursor: 'text', lineHeight: '1.4', wordBreak: 'break-word', outline: 'none', ...style }
@@ -103,30 +30,6 @@ function RichTextInput({ value, onChange, style = {}, placeholder = '...' }) {
   return (
     <div style={{ position: 'relative', display: 'flex', flex: 1 }}>
       <div ref={ref} contentEditable suppressContentEditableWarning dangerouslySetInnerHTML={{ __html: initialHtml }} style={baseStyle} onBlur={handleBlur} />
-      {showToolbar && (
-        <div
-          ref={toolbarRef}
-          onMouseDown={() => { isMouseDownOnToolbar.current = true }}
-          onMouseUp={() => { isMouseDownOnToolbar.current = false }}
-          style={{ position: 'absolute', top: toolbarPos.top, left: toolbarPos.left, zIndex: 100, display: 'flex', gap: 3, background: '#1e293b', border: '1px solid #334155', borderRadius: 6, padding: '4px 6px', boxShadow: '0 4px 12px rgba(0,0,0,0.4)' }}
-        >
-          {COLOR_PRESETS.map(c => (
-            <button
-              key={c.value}
-              onMouseDown={e => { e.preventDefault() }}
-              onClick={() => applyColor(c.value)}
-              style={{ width: 26, height: 22, borderRadius: 4, background: c.value, color: '#fff', border: '2px solid transparent', fontSize: 11, fontWeight: 'bold', cursor: 'pointer', padding: 0 }}
-              title={c.label}
-            >A</button>
-          ))}
-          <button
-            onMouseDown={e => { e.preventDefault() }}
-            onClick={() => clearColor()}
-            style={{ height: 22, borderRadius: 4, background: '#334155', color: '#94a3b8', border: 'none', fontSize: 10, cursor: 'pointer', padding: '0 4px' }}
-            title="Clear color"
-          >╳</button>
-        </div>
-      )}
     </div>
   )
 }

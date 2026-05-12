@@ -2,25 +2,15 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { TextStyle } from '@tiptap/extension-text-style'
-import { Color } from '@tiptap/extension-color'
 import { useEffect } from 'react'
 
-const COLOR_PRESETS = [
-  { label: 'Red', value: '#ef4444' },
-  { label: 'Green', value: '#22c55e' },
-  { label: 'Orange', value: '#f97316' },
-  { label: 'Grey', value: '#94a3b8' },
-  { label: 'Yellow', value: '#eab308' },
-]
-
-// Compact Tiptap editor for list items, table cells, and headers
+// Compact Tiptap editor for list items, table cells, and headers — no color support
 export default function MiniTiptapEditor({ value, onChange, placeholder = '...', style = {} }) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: false }),
       Placeholder.configure({ placeholder }),
       TextStyle,
-      Color,
     ],
     content: value || '',
     onUpdate: ({ editor }) => {
@@ -54,15 +44,6 @@ export default function MiniTiptapEditor({ value, onChange, placeholder = '...',
           style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 10, fontWeight: 'bold', color: editor.isActive('heading', { level: 1 }) ? '#7c3aed' : '#94a3b8', padding: '1px 3px' }}>H1</button>
         <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="H2"
           style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 10, fontWeight: 'bold', color: editor.isActive('heading', { level: 2 }) ? '#7c3aed' : '#94a3b8', padding: '1px 3px' }}>H2</button>
-        <span style={{ width: 1, height: 10, background: '#334155', margin: '0 2px' }} />
-        {COLOR_PRESETS.map(color => (
-          <button key={color.value} type="button" title={`Color: ${color.label}`}
-            onClick={() => { if (editor.state.selection.from !== editor.state.selection.to) { editor.chain().focus().setColor(color.value).run() } else { editor.chain().setColor(color.value).run() } }}
-            style={{ width: 12, height: 12, borderRadius: '50%', background: color.value, border: 'none', cursor: 'pointer', padding: 0, opacity: editor.isActive('textStyle', { color: color.value }) ? 1 : 0.6 }} />
-        ))}
-        <button type="button" title="Clear color"
-          onClick={() => { if (editor.state.selection.from !== editor.state.selection.to) { editor.chain().focus().unsetColor().run() } else { editor.chain().unsetColor().run() } }}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 8, color: '#94a3b8', padding: '1px 2px' }}>╳</button>
       </div>
       <div style={{ flex: 1, minHeight: 24, position: 'relative' }}>
         <EditorContent editor={editor} />
