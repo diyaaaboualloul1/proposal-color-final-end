@@ -257,11 +257,11 @@ async function renderBlock(page, doc, block, pageWidth, pageHeight, margin, y, f
         if (!headers.length) { y -= 6; break }
         newPageIfNeeded(margin + 60)
         const colW = contentWidth / headers.length
-        const rowH = 20
+        const rowH = 22
         let xOff = margin
         for (const h of headers) {
-          page.drawRectangle({ x: xOff, y: y - rowH + 5, width: colW, height: rowH, color: ORANGE })
-          page.drawText(h || '', { x: xOff + 4, y: y - 14, size: 9, font: helvB, color: WHITE, width: colW - 8 })
+          page.drawRectangle({ x: xOff, y: y - rowH + 6, width: colW, height: rowH, color: ORANGE })
+          page.drawText(h || '', { x: xOff + 4, y: y - 13, size: 9, font: helvB, color: WHITE, width: colW - 8 })
           xOff += colW
         }
         y -= rowH + 2
@@ -269,24 +269,37 @@ async function renderBlock(page, doc, block, pageWidth, pageHeight, margin, y, f
           newPageIfNeeded(margin + 30)
           xOff = margin
           for (const cell of row) {
-            page.drawRectangle({ x: xOff, y: y - rowH + 5, width: colW, height: rowH, borderColor: DIVIDER, borderWidth: 0.5 })
-            // Strip HTML, then render word-by-word with per-word colors
+            page.drawRectangle({ x: xOff, y: y - rowH + 6, width: colW, height: rowH, borderColor: DIVIDER, borderWidth: 0.5 })
             const cellHtml = String(cell || '')
-            const plain = cellHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-            const words = plain.split(' ').filter(w => w)
-            // Quick single-color fallback for short cells
-            if (words.length <= 2) {
-              page.drawText(plain.slice(0, 30), { x: xOff + 4, y: y - 14, size: 9, font: helv, color: DARK, width: colW - 8 })
-            } else {
-              // Multi-word: draw at cell start, truncate if too wide
-              const cellText = words.join(' ')
-              let short = cellText
-              while (short.length > 28 && short.length > 0) {
-                const test = short.slice(0, 30)
-                if (helv.widthOfTextAtSize(test, 9) <= colW - 8) break
-                short = short.slice(0, -1)
+            // Parse colored spans and render with per-word colors
+            const colorRe = /<span[^>]*style=["'][^"']*color:\s*(rgb\([^)]+\)|#[0-9a-fA-F]{6})[^"']*["'][^>]*>([^<]*)<\/span>/gi
+            const tokens = []
+            let lastIdx = 0, m
+            while ((m = colorRe.exec(cellHtml)) !== null) {
+              if (m.index > lastIdx) {
+                const plain = cellHtml.slice(lastIdx, m.index).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+                for (const w of plain.split(' ')) { if (w) tokens.push({ text: w, color: null }) }
               }
-              page.drawText(short || plain.slice(0, 28), { x: xOff + 4, y: y - 14, size: 9, font: helv, color: DARK, width: colW - 8 })
+              for (const w of m[2].trim().split(' ')) { if (w) tokens.push({ text: w, color: m[1] }) }
+              lastIdx = colorRe.lastIndex
+            }
+            if (lastIdx < cellHtml.length) {
+              const plain = cellHtml.slice(lastIdx).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+              for (const w of plain.split(' ')) { if (w) tokens.push({ text: w, color: null }) }
+            }
+            if (!tokens.length) {
+              const plain = cellHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+              for (const w of plain.split(' ')) { if (w) tokens.push({ text: w, color: null }) }
+            }
+            // Draw tokens left-to-right within cell
+            let cellX = xOff + 4
+            const cellW = colW - 8
+            for (const tok of tokens) {
+              const tokColor = tok.color ? hexToRgb(tok.color) : DARK
+              const tokText = tok.text.slice(0, 20)
+              if (helv.widthOfTextAtSize(tokText, 9) > cellW - (cellX - xOff)) break
+              page.drawText(tokText, { x: cellX, y: y - 13, size: 9, font: helv, color: tokColor, width: cellW })
+              cellX += helv.widthOfTextAtSize(tokText, 9) + 3
             }
             xOff += colW
           }
@@ -563,13 +576,15 @@ async function renderBlock(page, doc, block, pageWidth, pageHeight, margin, y, f
         }
         items.forEach((item, idx) => {
           const prefix = block.content.ordered ? `${idx + 1}. ` : '• '
-          page.drawText(prefix, { x: margin, y, size: 11, font: helv, color: DARK, width: 20 })
           let xPos = margin + 15
-          const labelHtml = item.label || item.text || ''
-          const words = []
           let lineBuf = ''
           let lineColor = DARK
           let skipNextWord = false
+          // Draw prefix and detect page breaks to redraw it
+          let prevY = y
+          page.drawText(prefix, { x: margin, y, size: 11, font: helv, color: DARK, width: 20 })
+          const labelHtml = item.label || item.text || ''
+          const words = []
           const colorRe = /<span[^>]*style=["'][^"']*color:\s*(rgb\([^)]+\)|#[0-9a-fA-F]{6})[^"']*["'][^>]*>([^<]*)<\/span>/gi
           let lastIdx = 0, m
           while ((m = colorRe.exec(labelHtml)) !== null) {
@@ -591,7 +606,13 @@ async function renderBlock(page, doc, block, pageWidth, pageHeight, margin, y, f
           for (let wi = 0; wi < words.length; wi++) {
             const w = words[wi]
             const wColor = w.color ? hexToRgb(w.color) : DARK
+            prevY = y
             newPageIfNeeded(margin + 20)
+            // Page break detected — redraw prefix on new page
+            if (y > prevY + 50) {
+              page.drawText(prefix, { x: margin, y, size: 11, font: helv, color: DARK, width: 20 })
+              xPos = margin + 15; lineBuf = ''; lineColor = DARK
+            }
             if (!w.color) {
               if (skipNextWord) { skipNextWord = false; continue }
               const test = lineBuf + (lineBuf ? ' ' : '') + w.text
@@ -610,7 +631,12 @@ async function renderBlock(page, doc, block, pageWidth, pageHeight, margin, y, f
             }
           }
           if (lineBuf.trim()) {
+            prevY = y
             newPageIfNeeded(margin + 20)
+            if (y > prevY + 50) {
+              page.drawText(prefix, { x: margin, y, size: 11, font: helv, color: DARK, width: 20 })
+              xPos = margin + 15
+            }
             page.drawText(lineBuf.trim(), { x: xPos, y, size: 11, font: helv, color: lineColor, width: contentWidth })
             y -= 16
           }
