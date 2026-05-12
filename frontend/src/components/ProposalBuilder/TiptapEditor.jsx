@@ -6,10 +6,10 @@ import { Color } from '@tiptap/extension-color'
 import { useEffect } from 'react'
 
 const COLOR_PRESETS = [
-  { label: 'Red', value: '#ef4444' },
-  { label: 'Green', value: '#22c55e' },
+  { label: 'Red',    value: '#ef4444' },
+  { label: 'Green',  value: '#22c55e' },
   { label: 'Orange', value: '#f97316' },
-  { label: 'Grey', value: '#94a3b8' },
+  { label: 'Grey',   value: '#94a3b8' },
   { label: 'Yellow', value: '#eab308' },
 ]
 
@@ -97,19 +97,19 @@ export default function TiptapEditor({ content, onChange, placeholder = 'Start t
           —
         </button>
         <span className="w-px h-5 bg-slate-600 mx-1" />
-        {/* Color buttons */}
         {COLOR_PRESETS.map(color => (
           <button
             key={color.value}
             type="button"
             title={`Color: ${color.label}`}
-                        onClick={() => { if (editor.state.selection.from !== editor.state.selection.to) { editor.chain().focus().setColor(color.value).run() } else { editor.chain().setColor(color.value).run() } }}
+            onClick={() => { if (editor.state.selection.from !== editor.state.selection.to) { editor.chain().focus().setColor(color.value).run() } else { editor.chain().setColor(color.value).run() } }}
             style={{ background: color.value, color: '#fff', minWidth: 24, height: 24, borderRadius: 4, border: editor.isActive('textStyle', { color: color.value }) ? '2px solid white' : '2px solid transparent', fontSize: 11, fontWeight: 'bold', padding: '0 4px' }}
           >
             A
           </button>
         ))}
-        <button type="button" title="Clear color"             onClick={() => { if (editor.state.selection.from !== editor.state.selection.to) { editor.chain().focus().unsetColor().run() } else { editor.chain().unsetColor().run() } }}
+        <button type="button" title="Clear color"
+          onClick={() => { if (editor.state.selection.from !== editor.state.selection.to) { editor.chain().focus().unsetColor().run() } else { editor.chain().unsetColor().run() } }}
           className="px-1 py-1 rounded text-xs bg-slate-700 text-slate-200 hover:bg-slate-600" style={{ fontSize: 10 }}>
           ╳
         </button>

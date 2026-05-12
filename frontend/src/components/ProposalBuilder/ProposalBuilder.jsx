@@ -451,12 +451,6 @@ export default function ProposalBuilder({ proposalId, initialData, apiBase, onOp
             {(block.content.items || []).map((item, i) => (
               <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 4, alignItems: 'center' }}>
                 <span style={{ color: '#7c3aed', fontSize: 12 }}>•</span>
-                <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                  {['#ef4444','#22c55e','#f97316','#94a3b8','#eab308'].map(clr => (
-                    <button key={clr} onClick={() => { const items = [...(block.content.items || [])]; items[i] = { ...items[i], label: typeof items[i] === 'object' ? items[i].label : items[i], itemColor: clr }; updateBlock(block.id, { ...block.content, items }); }} style={{ width: 12, height: 12, borderRadius: '50%', background: clr, border: (item.itemColor || item.color) === clr ? '2px solid white' : '2px solid transparent', cursor: 'pointer', padding: 0 }} />
-                  ))}
-                  <button onClick={() => { const items = [...(block.content.items || [])]; items[i] = { ...items[i], itemColor: undefined }; updateBlock(block.id, { ...block.content, items }); }} style={{ width: 12, height: 12, borderRadius: '50%', background: '#334155', border: !(item.itemColor || item.color) ? '2px solid white' : '2px solid transparent', cursor: 'pointer', padding: 0, fontSize: 8, color: '#94a3b8' }}>╳</button>
-                </div>
                 <input value={item.label || item} onChange={e => { const items = [...(block.content.items || [])]; items[i] = { ...items[i], label: e.target.value, itemColor: item.itemColor || item.color }; updateBlock(block.id, { ...block.content, items }); }} style={{ flex: 1, background: '#0f172a', color: item.itemColor || item.color || '#f1f5f9', border: '1px solid #334155', borderRadius: 4, padding: '4px 8px', fontSize: 12 }} />
                 <button onClick={() => updateBlock(block.id, { ...block.content, items: block.content.items.filter((_, idx) => idx !== i) })} style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
               </div>
@@ -583,12 +577,6 @@ export default function ProposalBuilder({ proposalId, initialData, apiBase, onOp
             {(block.content.items || []).map((item, i) => (
               <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 4, alignItems: 'center' }}>
                 <span style={{ color: '#7c3aed', fontSize: 14, minWidth: 20 }}>{block.content.ordered ? `${i + 1}.` : '•'}</span>
-                <div style={{ display: 'flex', gap: 4, alignItems: 'center', flex: 1 }}>
-                  {['#ef4444','#22c55e','#f97316','#94a3b8','#eab308'].map(clr => (
-                    <button key={clr} onClick={() => { const items = block.content.items.map((it, idx) => idx === i ? { ...it, label: typeof it === 'object' ? it.label : it, checked: typeof it === 'object' ? (it.checked ?? false) : false, itemColor: clr } : it); updateBlock(block.id, { ...block.content, items }); }} style={{ width: 12, height: 12, borderRadius: '50%', background: clr, border: (item.itemColor || item.color) === clr ? '2px solid white' : '2px solid transparent', cursor: 'pointer', padding: 0 }} />
-                  ))}
-                  <button onClick={() => { const items = block.content.items.map((it, idx) => idx === i ? { ...it, itemColor: undefined } : it); updateBlock(block.id, { ...block.content, items }); }} style={{ width: 12, height: 12, borderRadius: '50%', background: '#334155', border: !(item.itemColor || item.color) ? '2px solid white' : '2px solid transparent', cursor: 'pointer', padding: 0, fontSize: 8, color: '#94a3b8' }}>╳</button>
-                </div>
                 <MiniTiptapEditor
                   value={item.label || ''}
                   onChange={html => { const items = block.content.items.map((it, idx) => idx === i ? { label: html, checked: typeof it === 'object' ? (it.checked ?? false) : false, itemColor: item.itemColor || item.color } : it); updateBlock(block.id, { ...block.content, items }); }}
